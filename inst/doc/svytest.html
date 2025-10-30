@@ -1,0 +1,1302 @@
+<!DOCTYPE html>
+
+<html>
+
+<head>
+
+<meta charset="utf-8" />
+<meta name="generator" content="pandoc" />
+<meta http-equiv="X-UA-Compatible" content="IE=EDGE" />
+
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+
+
+
+<title>svytest: Diagnostic Tests for Survey Weight Informativeness</title>
+
+<script>// Pandoc 2.9 adds attributes on both header and div. We remove the former (to
+// be compatible with the behavior of Pandoc < 2.8).
+document.addEventListener('DOMContentLoaded', function(e) {
+  var hs = document.querySelectorAll("div.section[class*='level'] > :first-child");
+  var i, h, a;
+  for (i = 0; i < hs.length; i++) {
+    h = hs[i];
+    if (!/^h[1-6]$/i.test(h.tagName)) continue;  // it should be a header h1-h6
+    a = h.attributes;
+    while (a.length > 0) h.removeAttribute(a[0].name);
+  }
+});
+</script>
+
+<style type="text/css">
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+span.underline{text-decoration: underline;}
+div.column{display: inline-block; vertical-align: top; width: 50%;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+</style>
+
+
+
+<style type="text/css">
+code {
+white-space: pre;
+}
+.sourceCode {
+overflow: visible;
+}
+</style>
+<style type="text/css" data-origin="pandoc">
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+{ counter-reset: source-line 0; }
+pre.numberSource code > span
+{ position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+{ content: counter(source-line);
+position: relative; left: -1em; text-align: right; vertical-align: baseline;
+border: none; display: inline-block;
+-webkit-touch-callout: none; -webkit-user-select: none;
+-khtml-user-select: none; -moz-user-select: none;
+-ms-user-select: none; user-select: none;
+padding: 0 4px; width: 4em;
+color: #aaaaaa;
+}
+pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa; padding-left: 4px; }
+div.sourceCode
+{ }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+code span.al { color: #ff0000; font-weight: bold; } 
+code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.at { color: #7d9029; } 
+code span.bn { color: #40a070; } 
+code span.bu { color: #008000; } 
+code span.cf { color: #007020; font-weight: bold; } 
+code span.ch { color: #4070a0; } 
+code span.cn { color: #880000; } 
+code span.co { color: #60a0b0; font-style: italic; } 
+code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.do { color: #ba2121; font-style: italic; } 
+code span.dt { color: #902000; } 
+code span.dv { color: #40a070; } 
+code span.er { color: #ff0000; font-weight: bold; } 
+code span.ex { } 
+code span.fl { color: #40a070; } 
+code span.fu { color: #06287e; } 
+code span.im { color: #008000; font-weight: bold; } 
+code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.kw { color: #007020; font-weight: bold; } 
+code span.op { color: #666666; } 
+code span.ot { color: #007020; } 
+code span.pp { color: #bc7a00; } 
+code span.sc { color: #4070a0; } 
+code span.ss { color: #bb6688; } 
+code span.st { color: #4070a0; } 
+code span.va { color: #19177c; } 
+code span.vs { color: #4070a0; } 
+code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } 
+</style>
+<script>
+// apply pandoc div.sourceCode style to pre.sourceCode instead
+(function() {
+  var sheets = document.styleSheets;
+  for (var i = 0; i < sheets.length; i++) {
+    if (sheets[i].ownerNode.dataset["origin"] !== "pandoc") continue;
+    try { var rules = sheets[i].cssRules; } catch (e) { continue; }
+    var j = 0;
+    while (j < rules.length) {
+      var rule = rules[j];
+      // check if there is a div.sourceCode rule
+      if (rule.type !== rule.STYLE_RULE || rule.selectorText !== "div.sourceCode") {
+        j++;
+        continue;
+      }
+      var style = rule.style.cssText;
+      // check if color or background-color is set
+      if (rule.style.color === '' && rule.style.backgroundColor === '') {
+        j++;
+        continue;
+      }
+      // replace div.sourceCode by a pre.sourceCode rule
+      sheets[i].deleteRule(j);
+      sheets[i].insertRule('pre.sourceCode{' + style + '}', j);
+    }
+  }
+})();
+</script>
+
+
+
+
+<style type="text/css">body {
+background-color: #fff;
+margin: 1em auto;
+max-width: 700px;
+overflow: visible;
+padding-left: 2em;
+padding-right: 2em;
+font-family: "Open Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+font-size: 14px;
+line-height: 1.35;
+}
+#TOC {
+clear: both;
+margin: 0 0 10px 10px;
+padding: 4px;
+width: 400px;
+border: 1px solid #CCCCCC;
+border-radius: 5px;
+background-color: #f6f6f6;
+font-size: 13px;
+line-height: 1.3;
+}
+#TOC .toctitle {
+font-weight: bold;
+font-size: 15px;
+margin-left: 5px;
+}
+#TOC ul {
+padding-left: 40px;
+margin-left: -1.5em;
+margin-top: 5px;
+margin-bottom: 5px;
+}
+#TOC ul ul {
+margin-left: -2em;
+}
+#TOC li {
+line-height: 16px;
+}
+table {
+margin: 1em auto;
+border-width: 1px;
+border-color: #DDDDDD;
+border-style: outset;
+border-collapse: collapse;
+}
+table th {
+border-width: 2px;
+padding: 5px;
+border-style: inset;
+}
+table td {
+border-width: 1px;
+border-style: inset;
+line-height: 18px;
+padding: 5px 5px;
+}
+table, table th, table td {
+border-left-style: none;
+border-right-style: none;
+}
+table thead, table tr.even {
+background-color: #f7f7f7;
+}
+p {
+margin: 0.5em 0;
+}
+blockquote {
+background-color: #f6f6f6;
+padding: 0.25em 0.75em;
+}
+hr {
+border-style: solid;
+border: none;
+border-top: 1px solid #777;
+margin: 28px 0;
+}
+dl {
+margin-left: 0;
+}
+dl dd {
+margin-bottom: 13px;
+margin-left: 13px;
+}
+dl dt {
+font-weight: bold;
+}
+ul {
+margin-top: 0;
+}
+ul li {
+list-style: circle outside;
+}
+ul ul {
+margin-bottom: 0;
+}
+pre, code {
+background-color: #f7f7f7;
+border-radius: 3px;
+color: #333;
+white-space: pre-wrap; 
+}
+pre {
+border-radius: 3px;
+margin: 5px 0px 10px 0px;
+padding: 10px;
+}
+pre:not([class]) {
+background-color: #f7f7f7;
+}
+code {
+font-family: Consolas, Monaco, 'Courier New', monospace;
+font-size: 85%;
+}
+p > code, li > code {
+padding: 2px 0px;
+}
+div.figure {
+text-align: center;
+}
+img {
+background-color: #FFFFFF;
+padding: 2px;
+border: 1px solid #DDDDDD;
+border-radius: 3px;
+border: 1px solid #CCCCCC;
+margin: 0 5px;
+}
+h1 {
+margin-top: 0;
+font-size: 35px;
+line-height: 40px;
+}
+h2 {
+border-bottom: 4px solid #f7f7f7;
+padding-top: 10px;
+padding-bottom: 2px;
+font-size: 145%;
+}
+h3 {
+border-bottom: 2px solid #f7f7f7;
+padding-top: 10px;
+font-size: 120%;
+}
+h4 {
+border-bottom: 1px solid #f7f7f7;
+margin-left: 8px;
+font-size: 105%;
+}
+h5, h6 {
+border-bottom: 1px solid #ccc;
+font-size: 105%;
+}
+a {
+color: #0033dd;
+text-decoration: none;
+}
+a:hover {
+color: #6666ff; }
+a:visited {
+color: #800080; }
+a:visited:hover {
+color: #BB00BB; }
+a[href^="http:"] {
+text-decoration: underline; }
+a[href^="https:"] {
+text-decoration: underline; }
+
+code > span.kw { color: #555; font-weight: bold; } 
+code > span.dt { color: #902000; } 
+code > span.dv { color: #40a070; } 
+code > span.bn { color: #d14; } 
+code > span.fl { color: #d14; } 
+code > span.ch { color: #d14; } 
+code > span.st { color: #d14; } 
+code > span.co { color: #888888; font-style: italic; } 
+code > span.ot { color: #007020; } 
+code > span.al { color: #ff0000; font-weight: bold; } 
+code > span.fu { color: #900; font-weight: bold; } 
+code > span.er { color: #a61717; background-color: #e3d2d2; } 
+</style>
+
+
+
+
+</head>
+
+<body>
+
+
+
+
+<h1 class="title toc-ignore">svytest: Diagnostic Tests for Survey Weight
+Informativeness</h1>
+
+
+
+<div id="introduction" class="section level1">
+<h1>Introduction</h1>
+<p>Survey weights are indispensable for producing unbiased population
+estimates under complex sampling designs. Yet, when fitting regression
+models, analysts often ask: <em>are the weights truly informative for my
+outcome, or can I safely ignore them?</em> Failure to include
+informative weights can lead to biased estimates and invalid inference,
+while including non-informative weights may unnecessarily inflate
+variance. Analysts need robust tools to assess the informativeness of
+survey weights in regression contexts.</p>
+<p>The <strong>svytest</strong> package provides a suite of diagnostic
+tests designed to answer this question. These tests adapt classical
+specification tests (Hausman, 1978; Pfeffermann, 1993), more recent
+developments (Pfeffermann &amp; Sverchkov, 1999, 2003; Wu &amp; Fuller,
+2005) to the survey regression setting, and non-parametric methods to
+evaluate whether survey weights materially affect regression estimates.
+Survey weight diagnostic tests are only meant to be used as a diagnostic
+tool to determine whether weights should be used in a regression
+analysis approach. Survey weight diagnostic tests should not be used to
+draw causal relationships between <span class="math inline">\(\vec{Y}\)</span> and <span class="math inline">\(\textbf{X}\)</span> such that they should only be
+limited to testing the necessity of survey weights in regressions.</p>
+<p>This vignette introduces each test, explains the underlying
+statistical machinery, and demonstrates their use on example data. We
+conclude by outlining a simulation study design that evaluates their
+performance. For demonstration purposes, we use the included
+<code>svytestCE</code> dataset, a curated subset of the Consumer
+Expenditure Survey. See <code>?svytestCE</code> for details.
+Furthermore, the <strong>svytest</strong> package currently supports
+linear regression models fitted via <code>svyglm</code> from the
+<strong>survey</strong> package. Future versions may extend support to
+generalized linear models and other modeling frameworks.</p>
+</div>
+<div id="general-review-of-survey-weight-diagnostic-tests" class="section level1">
+<h1>General Review of Survey Weight Diagnostic Tests</h1>
+<p>Bollen et al. (2016) provide a comprehensive review of the landscape
+of diagnostic tests for survey weight informativeness. Their central
+insight is that, despite the proliferation of methods, nearly all tests
+fall into two broad categories: Difference-in-Coefficients (DC) tests
+and Weight-Association (WA) tests.</p>
+<p>Bollen and colleagues emphasize that <strong>DC and WA tests are
+theoretically equivalent</strong>: testing whether weighted and
+unweighted coefficients differ is equivalent to testing whether weights
+are correlated with the outcome conditional on covariates. In practice,
+however, the finite-sample behavior of the tests can diverge, and
+simulation evidence is limited. Some studies suggest that classical
+Hausman-type DC tests may over-reject in small samples, while certain WA
+formulations may be more stable.</p>
+<p>They also highlight several practical considerations:</p>
+<ul>
+<li><strong>Subset testing</strong>: Analysts may care about a
+particular coefficient (e.g., a treatment effect) rather than all
+coefficients. Both DC and WA frameworks can be adapted to test
+subsets.<br />
+</li>
+<li><strong>Finite-sample properties</strong>: Most tests are justified
+asymptotically, but their small-sample performance is not well
+understood.<br />
+</li>
+<li><strong>Equivalence in principle, divergence in practice</strong>:
+Although DC and WA tests target the same null, they may yield different
+conclusions in finite samples.</li>
+</ul>
+<p>This classification provides a unifying framework for the diagnostics
+implemented in <strong>svytest</strong>: the package offers both
+DC-style tests (e.g., <code>diff_in_coef_test</code>) and WA-style tests
+(e.g., <code>wa_test</code> with DD, PS1, PS2, WF variants), along with
+extensions such as the estimating equations test and permutation-based
+approaches.</p>
+</div>
+<div id="diagnostic-test-implementation" class="section level1 tabset">
+<h1 class="tabset">Diagnostic Test Implementation</h1>
+<p>Throughout this section, we describe each diagnostic test implemented
+in the <strong>svytest</strong> package. For each test, we outline the
+statistical formulation, assumptions, and provide example code
+demonstrating its use. Let <span class="math inline">\(\{(y_k,
+\vec{X}_k, w_k): k \in S\}\)</span> denote the observed data for sampled
+units, where <span class="math inline">\(y_k\)</span> is the outcome,
+<span class="math inline">\(\vec{X}_k\)</span> is a vector of
+covariates, and <span class="math inline">\(w_k\)</span> is the survey
+weight for the <span class="math inline">\(k\)</span> response in the
+survey sample <span class="math inline">\(S\)</span>. We will create a
+<code>svyglm</code> object from the <code>survey</code> package to
+demonstrate the tests.</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="co"># Construct survey design</span></span>
+<span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a>des <span class="ot">&lt;-</span> <span class="fu">svydesign</span>(<span class="at">ids =</span> <span class="sc">~</span><span class="dv">1</span>, <span class="at">weights =</span> <span class="sc">~</span>FINLWT21, <span class="at">data =</span> svytestCE)</span>
+<span id="cb1-3"><a href="#cb1-3" tabindex="-1"></a></span>
+<span id="cb1-4"><a href="#cb1-4" tabindex="-1"></a><span class="co"># Fit weighted regression</span></span>
+<span id="cb1-5"><a href="#cb1-5" tabindex="-1"></a>fit <span class="ot">&lt;-</span> <span class="fu">svyglm</span>(TOTEXPCQ <span class="sc">~</span> ROOMSQ <span class="sc">+</span> BATHRMQ <span class="sc">+</span> BEDROOMQ <span class="sc">+</span> FAM_SIZE <span class="sc">+</span> AGE, <span class="at">design =</span> des)</span></code></pre></div>
+<p>Given the many different options, the function
+<code>run_all_diagnostic_tests</code> provides a convenient wrapper to
+run all tests and summarize results. It produces a recommendation which
+can guide analysts on whether to use weights in their regression
+analysis, though there is no formal consensus on decision rules within
+the literature of diagnostic tests for survey weights.</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a><span class="co"># Run all diagnostic tests</span></span>
+<span id="cb2-2"><a href="#cb2-2" tabindex="-1"></a>all_results <span class="ot">&lt;-</span> <span class="fu">run_all_diagnostic_tests</span>(fit, <span class="at">alpha =</span> <span class="fl">0.05</span>)</span>
+<span id="cb2-3"><a href="#cb2-3" tabindex="-1"></a><span class="fu">print</span>(all_results)</span>
+<span id="cb2-4"><a href="#cb2-4" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb2-5"><a href="#cb2-5" tabindex="-1"></a><span class="co">#&gt; Diagnostic Tests for Informative Weights</span></span>
+<span id="cb2-6"><a href="#cb2-6" tabindex="-1"></a><span class="co">#&gt; # A tibble: 10 × 4</span></span>
+<span id="cb2-7"><a href="#cb2-7" tabindex="-1"></a><span class="co">#&gt;    test       statistic   p.value reject</span></span>
+<span id="cb2-8"><a href="#cb2-8" tabindex="-1"></a><span class="co">#&gt;    &lt;chr&gt;          &lt;dbl&gt;     &lt;dbl&gt; &lt;lgl&gt; </span></span>
+<span id="cb2-9"><a href="#cb2-9" tabindex="-1"></a><span class="co">#&gt;  1 DD              2.56 0.0178    TRUE  </span></span>
+<span id="cb2-10"><a href="#cb2-10" tabindex="-1"></a><span class="co">#&gt;  2 PS1             2.40 0.0186    TRUE  </span></span>
+<span id="cb2-11"><a href="#cb2-11" tabindex="-1"></a><span class="co">#&gt;  3 PS1q            3.69 0.0000138 TRUE  </span></span>
+<span id="cb2-12"><a href="#cb2-12" tabindex="-1"></a><span class="co">#&gt;  4 PS2             4.68 0.00930   TRUE  </span></span>
+<span id="cb2-13"><a href="#cb2-13" tabindex="-1"></a><span class="co">#&gt;  5 PS2q            5.55 0.00389   TRUE  </span></span>
+<span id="cb2-14"><a href="#cb2-14" tabindex="-1"></a><span class="co">#&gt;  6 WF              1.97 0.0802    FALSE </span></span>
+<span id="cb2-15"><a href="#cb2-15" tabindex="-1"></a><span class="co">#&gt;  7 HP             15.3  0.0179    TRUE  </span></span>
+<span id="cb2-16"><a href="#cb2-16" tabindex="-1"></a><span class="co">#&gt;  8 PS3             2.03 0.0581    FALSE </span></span>
+<span id="cb2-17"><a href="#cb2-17" tabindex="-1"></a><span class="co">#&gt;  9 perm_mean      NA    0.0450    TRUE  </span></span>
+<span id="cb2-18"><a href="#cb2-18" tabindex="-1"></a><span class="co">#&gt; 10 perm_mahal     NA    0.128     FALSE </span></span>
+<span id="cb2-19"><a href="#cb2-19" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb2-20"><a href="#cb2-20" tabindex="-1"></a><span class="co">#&gt; Recommendation:</span></span>
+<span id="cb2-21"><a href="#cb2-21" tabindex="-1"></a><span class="co">#&gt;  At least one test rejects H0 at significance level = 0.05. Recommendation: use survey weights in regression.</span></span></code></pre></div>
+<div id="difference-in-coefficients-tests" class="section level2">
+<h2>Difference-in-Coefficients Tests</h2>
+<p>The Difference-in-Coefficients (DC) tests assess whether the
+coefficients estimated from weighted and unweighted regression models
+differ significantly. The underlying logic is that if weights are
+informative, they will affect the estimated coefficients. The DC test
+implemented in <strong>svytest</strong> is based on the
+Hausman-Pfeffermann framework (Pfeffermann, 1993; Pfeffermann &amp;
+Sverchkov, 1999). The test statistic is constructed as follows:</p>
+<p>Let <span class="math inline">\(W = \text{diag}(w_1, \dots,
+w_n)\)</span> be the diagonal weight matrix. We define the unweighted
+and weighted estimator as <span class="math display">\[\hat\beta_{U} =
+(X^\top X)^{-1} X^\top y,\]</span> <span class="math display">\[\hat\beta_{W} = (X^\top W X)^{-1} X^\top W
+y.\]</span> The DC test statistic is then given by <span class="math display">\[T = (\hat\beta_{W} - \hat\beta_{U})^\top
+[\text{Var}(\hat\beta_{W}) - \text{Var}(\hat\beta_{U})]^{-1}
+(\hat\beta_{W} - \hat\beta_{U}),\]</span> which asymptotically follows a
+chi-squared distribution with degrees of freedom equal to the number of
+coefficients tested under the null hypothesis that weights are
+non-informative. Therefore, with the null hypothesis <span class="math inline">\(H_0: E(\hat\beta_{W} - \hat\beta_{U}) =
+0\)</span>, we test <span class="math inline">\(T \sim
+\chi^2_p\)</span>.</p>
+<p>Determining the variance estimator is crucial for the DC test.
+Generally, the user assumes homoscedastic residuals and estimates the
+variance estimator using pooled residual variance from the weighted
+model. However, we implement options to implement
+heteroskedasticity-consistent estimators. The <strong>svytest</strong>
+package implements this test in the <code>diff_in_coef_test</code>
+function. The heteroskedasticity-robust variance estimators available
+are “HC0”, “HC1”, “HC2”, and “HC3” (MacKinnon &amp; White, 1985) and as
+implemented in the <code>sandwich</code> package.</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a><span class="co"># Run DC test with equal residual variance</span></span>
+<span id="cb3-2"><a href="#cb3-2" tabindex="-1"></a>res_equal <span class="ot">&lt;-</span> <span class="fu">diff_in_coef_test</span>(fit, <span class="at">var_equal =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb3-3"><a href="#cb3-3" tabindex="-1"></a><span class="fu">print</span>(res_equal)</span>
+<span id="cb3-4"><a href="#cb3-4" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb3-5"><a href="#cb3-5" tabindex="-1"></a><span class="co">#&gt; Hausman-Pfeffermann Difference-in-Coefficients Test</span></span>
+<span id="cb3-6"><a href="#cb3-6" tabindex="-1"></a><span class="co">#&gt; Chi-squared = 15.3278  df = 6  p-value = 0.0179 </span></span>
+<span id="cb3-7"><a href="#cb3-7" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb3-8"><a href="#cb3-8" tabindex="-1"></a><span class="co">#&gt; Unweighted coefficients:</span></span>
+<span id="cb3-9"><a href="#cb3-9" tabindex="-1"></a><span class="co">#&gt; (Intercept)      ROOMSQ     BATHRMQ    BEDROOMQ    FAM_SIZE         AGE </span></span>
+<span id="cb3-10"><a href="#cb3-10" tabindex="-1"></a><span class="co">#&gt;  -207.41727   372.95582  1599.03461    71.90571   447.79437    19.73244 </span></span>
+<span id="cb3-11"><a href="#cb3-11" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb3-12"><a href="#cb3-12" tabindex="-1"></a><span class="co">#&gt; Weighted coefficients:</span></span>
+<span id="cb3-13"><a href="#cb3-13" tabindex="-1"></a><span class="co">#&gt; (Intercept)      ROOMSQ     BATHRMQ    BEDROOMQ    FAM_SIZE         AGE </span></span>
+<span id="cb3-14"><a href="#cb3-14" tabindex="-1"></a><span class="co">#&gt;  -327.93795   361.18174  1596.63690    65.48708   454.68955    23.36097</span></span>
+<span id="cb3-15"><a href="#cb3-15" tabindex="-1"></a></span>
+<span id="cb3-16"><a href="#cb3-16" tabindex="-1"></a><span class="co"># Run DC test with heteroskedasticity-robust variance (HC3)</span></span>
+<span id="cb3-17"><a href="#cb3-17" tabindex="-1"></a>res_robust <span class="ot">&lt;-</span> <span class="fu">diff_in_coef_test</span>(fit, <span class="at">var_equal =</span> <span class="cn">FALSE</span>, <span class="at">robust_type =</span> <span class="st">&quot;HC3&quot;</span>)</span>
+<span id="cb3-18"><a href="#cb3-18" tabindex="-1"></a><span class="fu">summary</span>(res_robust)</span>
+<span id="cb3-19"><a href="#cb3-19" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb3-20"><a href="#cb3-20" tabindex="-1"></a><span class="co">#&gt; Difference-in-Coefficients Test</span></span>
+<span id="cb3-21"><a href="#cb3-21" tabindex="-1"></a><span class="co">#&gt; Call:</span></span>
+<span id="cb3-22"><a href="#cb3-22" tabindex="-1"></a><span class="co">#&gt; diff_in_coef_test(model = fit, var_equal = FALSE, robust_type = &quot;HC3&quot;)</span></span>
+<span id="cb3-23"><a href="#cb3-23" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb3-24"><a href="#cb3-24" tabindex="-1"></a><span class="co">#&gt; Method:</span></span>
+<span id="cb3-25"><a href="#cb3-25" tabindex="-1"></a><span class="co">#&gt;  Hausman-Pfeffermann Difference-in-Coefficients Test</span></span>
+<span id="cb3-26"><a href="#cb3-26" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb3-27"><a href="#cb3-27" tabindex="-1"></a><span class="co">#&gt; Test Statistic:</span></span>
+<span id="cb3-28"><a href="#cb3-28" tabindex="-1"></a><span class="co">#&gt;  Chi-sq = 62288.1804  on 6 df , p-value = 0.0000</span></span></code></pre></div>
+</div>
+<div id="weight-association-tests" class="section level2 tabset">
+<h2 class="tabset">Weight-Association Tests</h2>
+<p>Weight‑association (WA) tests provide an alternative to
+difference‑in‑coefficients tests. Rather than directly comparing
+weighted and unweighted coefficient vectors, WA tests ask: <strong>are
+the survey weights associated with the outcome (or residuals) after
+conditioning on covariates?</strong></p>
+<p>Formally, the null hypothesis is <span class="math inline">\(H_0: E(y
+\mid X, w) = E(y \mid X)\)</span>, i.e. weights are non‑informative
+given the covariates.</p>
+<div id="dumouchelduncan-dd" class="section level3">
+<h3>DuMouchel–Duncan (DD)</h3>
+<p>The <strong>DD test</strong> (DuMouchel &amp; Duncan, 1983) is one of
+the earliest WA diagnostics.</p>
+<ol style="list-style-type: decimal">
+<li><p>Fit the unweighted regression: <span class="math display">\[\hat\beta_U = (X^\top X)^{-1} X^\top
+y.\]</span></p></li>
+<li><p>Compute residuals: <span class="math display">\[e = y -
+X\hat\beta_U.\]</span></p></li>
+<li><p>Regress residuals on the weights: <span class="math display">\[e
+= \gamma_0 + \gamma_1 w + u.\]</span></p></li>
+</ol>
+<p>If <span class="math inline">\(\gamma_1 = 0\)</span>, weights are not
+associated with residuals. A significant slope indicates that weights
+explain variation in residuals, hence are informative. The test
+statistic is an <span class="math inline">\(F\)</span>-test on <span class="math inline">\(\gamma_1\)</span>.</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a>results <span class="ot">&lt;-</span> <span class="fu">wa_test</span>(fit, <span class="at">type =</span> <span class="st">&quot;DD&quot;</span>)</span>
+<span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a><span class="fu">print</span>(results)</span>
+<span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb4-4"><a href="#cb4-4" tabindex="-1"></a><span class="co">#&gt; DuMouchel-Duncan Weight-Association Test</span></span>
+<span id="cb4-5"><a href="#cb4-5" tabindex="-1"></a><span class="co">#&gt; F = 2.5557  df1 = 6  df2 = 21914  p-value = 0.0178</span></span></code></pre></div>
+</div>
+<div id="pfeffermannsverchkov-ps1" class="section level3">
+<h3>Pfeffermann–Sverchkov PS1</h3>
+<p>The <strong>PS1 test</strong> (Pfeffermann &amp; Sverchkov, 1999)
+augments the regression with functions of the weights: <span class="math display">\[y = X\beta + f(w)\theta +
+\varepsilon.\]</span></p>
+<ul>
+<li>Under <span class="math inline">\(H_0\)</span>, <span class="math inline">\(\theta = 0\)</span>.<br />
+</li>
+<li><span class="math inline">\(f(w)\)</span> can be linear (<span class="math inline">\(w\)</span>), quadratic (<span class="math inline">\(w, w^2\)</span>), or user‑supplied.<br />
+</li>
+<li>The quadratic version is denoted <strong>PS1q</strong>.</li>
+</ul>
+<p>This is implemented as a nested model comparison:<br />
+- Reduced model: <span class="math inline">\(y = X\beta +
+\varepsilon\)</span>.<br />
+- Full model: <span class="math inline">\(y = X\beta + f(w)\theta +
+\varepsilon\)</span>.<br />
+- An <span class="math inline">\(F\)</span>-test evaluates whether the
+auxiliary regressors <span class="math inline">\(f(w)\)</span> improve
+fit.</p>
+<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a>results <span class="ot">&lt;-</span> <span class="fu">wa_test</span>(fit, <span class="at">type =</span> <span class="st">&quot;PS1&quot;</span>)</span>
+<span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a><span class="fu">print</span>(results)</span>
+<span id="cb5-3"><a href="#cb5-3" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb5-4"><a href="#cb5-4" tabindex="-1"></a><span class="co">#&gt; Pfeffermann-Sverchkov WA Test 1</span></span>
+<span id="cb5-5"><a href="#cb5-5" tabindex="-1"></a><span class="co">#&gt; F = 2.4024  df1 = 7  df2 = 21913  p-value = 0.0186</span></span></code></pre></div>
+</div>
+<div id="pfeffermannsverchkov-ps2" class="section level3">
+<h3>Pfeffermann–Sverchkov PS2</h3>
+<p>The <strong>PS2 test</strong> (Pfeffermann &amp; Sverchkov, 2003) is
+a two‑step procedure:</p>
+<ol style="list-style-type: decimal">
+<li><p>Regress weights on covariates: <span class="math display">\[w =
+X\alpha + \eta, \quad \hat w = X\hat\alpha.\]</span></p></li>
+<li><p>Augment the outcome regression with <span class="math inline">\(\hat w\)</span>: <span class="math display">\[y =
+X\beta + g(\hat w)\theta + \varepsilon.\]</span></p></li>
+</ol>
+<ul>
+<li>As with PS1, quadratic terms (<span class="math inline">\(\hat w,
+\hat w^2\)</span>) can be included (<strong>PS2q</strong>).<br />
+</li>
+<li>Under <span class="math inline">\(H_0\)</span>, <span class="math inline">\(\theta = 0\)</span>.<br />
+</li>
+<li>The test statistic is again an <span class="math inline">\(F\)</span>-test comparing reduced and full
+models.</li>
+</ul>
+<p>This approach conditions out the part of the weights predictable from
+<span class="math inline">\(X\)</span>, focusing on whether the residual
+informativeness of weights matters for <span class="math inline">\(y\)</span>.</p>
+<div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a>results <span class="ot">&lt;-</span> <span class="fu">wa_test</span>(fit, <span class="at">type =</span> <span class="st">&quot;PS2&quot;</span>)</span>
+<span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a><span class="fu">print</span>(results)</span>
+<span id="cb6-3"><a href="#cb6-3" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb6-4"><a href="#cb6-4" tabindex="-1"></a><span class="co">#&gt; Pfeffermann-Sverchkov WA Test 2</span></span>
+<span id="cb6-5"><a href="#cb6-5" tabindex="-1"></a><span class="co">#&gt; F = 4.6786  df1 = 2  df2 = 21918  p-value = 0.0093</span></span></code></pre></div>
+</div>
+<div id="wufuller-wf" class="section level3">
+<h3>Wu–Fuller (WF)</h3>
+<p>The <strong>WF test</strong> (Wu &amp; Fuller, 2005) is a more
+elaborate WA test that can be seen as a bridge between DC and WA
+frameworks.</p>
+<ul>
+<li>Let <span class="math inline">\(\hat\beta_W\)</span> and <span class="math inline">\(\hat\beta_U\)</span> be the weighted and
+unweighted estimators.<br />
+</li>
+<li>Define the difference: <span class="math display">\[d = \hat\beta_W
+- \hat\beta_U.\]</span></li>
+<li>Construct the quadratic form: <span class="math display">\[T =
+d^\top \widehat{\mathrm{Var}}^{-1}(d).\]</span></li>
+</ul>
+<p>Unlike the Hausman–Pfeffermann DC test, the WF test is framed as an
+<span class="math inline">\(F\)</span>-test in the WA family, but the
+intuition is similar: if weights are non‑informative, the two estimators
+should not differ systematically.</p>
+<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a>results <span class="ot">&lt;-</span> <span class="fu">wa_test</span>(fit, <span class="at">type =</span> <span class="st">&quot;WF&quot;</span>)</span>
+<span id="cb7-2"><a href="#cb7-2" tabindex="-1"></a><span class="fu">print</span>(results)</span>
+<span id="cb7-3"><a href="#cb7-3" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb7-4"><a href="#cb7-4" tabindex="-1"></a><span class="co">#&gt; Wu-Fuller Weight-Association Test</span></span>
+<span id="cb7-5"><a href="#cb7-5" tabindex="-1"></a><span class="co">#&gt; F = 1.9663  df1 = 5  df2 = 21915  p-value = 0.0802</span></span></code></pre></div>
+</div>
+</div>
+<div id="estimating-equations-test" class="section level2">
+<h2>Estimating Equations Test</h2>
+<p>The <strong>Estimating Equations (EE) test</strong> of Pfeffermann
+&amp; Sverchkov (2003) provides a third diagnostic framework for
+assessing weight informativeness. Unlike the Difference‑in‑Coefficients
+and Weight‑Association tests, which compare regression fits directly,
+the EE test works at the level of the <em>score equations</em> that
+define regression estimators.</p>
+<p>For linear regression with Gaussian errors and identity link, the
+unweighted OLS estimator <span class="math inline">\(\hat\beta_{\text{unw}}\)</span> solves the
+estimating equations <span class="math display">\[\sum_{i=1}^n u_i = 0,
+\qquad u_i = x_i \bigl(y_i - x_i^\top
+\hat\beta_{\text{unw}}\bigr).\]</span></p>
+<p>To adjust for potential informativeness of weights, define <span class="math display">\[q_i = \frac{w_i}{E_s(w_i \mid x_i)},
+\qquad R_i = (1 - q_i) u_i,\]</span></p>
+<p>where <span class="math inline">\(E_s(w_i \mid x_i)\)</span> is
+estimated by regressing <span class="math inline">\(w\)</span> (or <span class="math inline">\(\log w\)</span>) on <span class="math inline">\(X\)</span>. Let <span class="math display">\[\bar
+R = \frac{1}{n} \sum_{i=1}^n R_i, \qquad S = \frac{1}{n-1} \sum_{i=1}^n
+(R_i - \bar R)(R_i - \bar R)^\top.\]</span></p>
+<p>The Hotelling-type test statistic is <span class="math display">\[F =
+\frac{n-p}{p} \, \bar R^\top S^{-1} \bar R,\]</span></p>
+<p>with numerator degrees of freedom <span class="math inline">\(p\)</span> (the number of tested coefficients) and
+denominator degrees of freedom <span class="math inline">\(n-p\)</span>.</p>
+<div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a>linear_results <span class="ot">&lt;-</span> <span class="fu">estim_eq_test</span>(fit, <span class="at">q_method =</span> <span class="st">&quot;linear&quot;</span>)</span>
+<span id="cb8-2"><a href="#cb8-2" tabindex="-1"></a><span class="fu">print</span>(linear_results)</span>
+<span id="cb8-3"><a href="#cb8-3" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb8-4"><a href="#cb8-4" tabindex="-1"></a><span class="co">#&gt; Pfeffermann-Sverchkov Estimating Equations Test (linear case)</span></span>
+<span id="cb8-5"><a href="#cb8-5" tabindex="-1"></a><span class="co">#&gt; F = 2.0305  df1 = 6  df2 = 21920  p-value = 0.0581</span></span>
+<span id="cb8-6"><a href="#cb8-6" tabindex="-1"></a></span>
+<span id="cb8-7"><a href="#cb8-7" tabindex="-1"></a>log_results <span class="ot">&lt;-</span> <span class="fu">estim_eq_test</span>(fit, <span class="at">q_method =</span> <span class="st">&quot;log&quot;</span>)</span>
+<span id="cb8-8"><a href="#cb8-8" tabindex="-1"></a><span class="fu">print</span>(log_results)</span>
+<span id="cb8-9"><a href="#cb8-9" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb8-10"><a href="#cb8-10" tabindex="-1"></a><span class="co">#&gt; Pfeffermann-Sverchkov Estimating Equations Test (log case)</span></span>
+<span id="cb8-11"><a href="#cb8-11" tabindex="-1"></a><span class="co">#&gt; F = 3.3232  df1 = 6  df2 = 21920  p-value = 0.0028</span></span></code></pre></div>
+</div>
+<div id="permutation-tests" class="section level2">
+<h2>Permutation Tests</h2>
+<p>The <strong>permutation tests</strong> implemented in
+<strong>svytest</strong> provide a non-parametric approach to assessing
+the informativeness of survey weights. These tests do not rely on
+asymptotic distributions and instead use the empirical distribution of a
+test statistic under random permutations of the data. The null
+hypothesis is that, conditional on covariates <span class="math inline">\(X\)</span>, the survey weights <span class="math inline">\(w\)</span> are non‑informative with respect to the
+outcome <span class="math inline">\(y\)</span>. Under <span class="math inline">\(H_0\)</span>, permuting the weights should not
+change the distribution of any statistic that measures the effect of
+weighting.</p>
+<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" tabindex="-1"></a>perm_mean_results <span class="ot">&lt;-</span> <span class="fu">perm_test</span>(fit, <span class="at">stat =</span> <span class="st">&quot;pred_mean&quot;</span>, <span class="at">B =</span> <span class="dv">1000</span>, <span class="at">engine =</span> <span class="st">&quot;R&quot;</span>)</span>
+<span id="cb9-2"><a href="#cb9-2" tabindex="-1"></a><span class="fu">print</span>(perm_mean_results)</span>
+<span id="cb9-3"><a href="#cb9-3" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb9-4"><a href="#cb9-4" tabindex="-1"></a><span class="co">#&gt; Permutation test for weight informativeness (pred_mean)</span></span>
+<span id="cb9-5"><a href="#cb9-5" tabindex="-1"></a><span class="co">#&gt; Observed = 6856.7709  Null = 6888.7717  Effect = -31.4661  p-value = 0.0500</span></span>
+<span id="cb9-6"><a href="#cb9-6" tabindex="-1"></a></span>
+<span id="cb9-7"><a href="#cb9-7" tabindex="-1"></a><span class="fu">library</span>(Rcpp)</span>
+<span id="cb9-8"><a href="#cb9-8" tabindex="-1"></a>perm_mahal_results <span class="ot">&lt;-</span> <span class="fu">perm_test</span>(fit, <span class="at">stat =</span> <span class="st">&quot;coef_mahal&quot;</span>, <span class="at">B =</span> <span class="dv">1000</span>, <span class="at">engine =</span> <span class="st">&quot;C++&quot;</span>)</span>
+<span id="cb9-9"><a href="#cb9-9" tabindex="-1"></a><span class="fu">print</span>(perm_mahal_results)</span>
+<span id="cb9-10"><a href="#cb9-10" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb9-11"><a href="#cb9-11" tabindex="-1"></a><span class="co">#&gt; Permutation test for weight informativeness (coef_mahal)</span></span>
+<span id="cb9-12"><a href="#cb9-12" tabindex="-1"></a><span class="co">#&gt; Observed = 80517058.4472  Null = 0.0000  Effect = 45326375.8879  p-value = 0.0969</span></span></code></pre></div>
+</div>
+</div>
+<div id="simulation-study-replication-of-wang-et-al.-2023" class="section level1">
+<h1>Simulation Study: Replication of Wang et al. (2023)</h1>
+<p>To evaluate the finite-sample performance of the diagnostic tests
+implemented in the package, we replicated the first simulation study of
+Wang et al. (2023) and extended it to include our non-parametric
+permutation tests.</p>
+<div id="design" class="section level2">
+<h2>Design</h2>
+<p>Following Wang et al. (2023), we generated a finite population of
+size <span class="math inline">\(N=3000\)</span> from the linear model
+<span class="math inline">\(Y_i = 1 + X_i + \varepsilon_i, \quad
+i=1,\ldots,N,\)</span> where <span class="math inline">\(X_i \sim
+\text{Uniform}(0,1)\)</span> and <span class="math inline">\(\varepsilon_i \sim N(0,\sigma^2)\)</span> with
+<span class="math inline">\(\sigma \in \{0.1, 0.2\}\)</span>. Samples of
+size <span class="math inline">\(n \in \{100,200\}\)</span> were drawn
+with probability proportional to weights <span class="math inline">\(W_i
+= \alpha Y_i + 0.3 X_i + \delta U_i,\)</span> where <span class="math inline">\(U_i \sim N(0,1)\)</span>, <span class="math inline">\(\delta \in \{1,1.5\}\)</span>, and <span class="math inline">\(\alpha \in \{0,0.2,0.4,0.6\}\)</span> controls the
+informativeness of the weights. When <span class="math inline">\(\alpha=0\)</span>, weights are
+non-informative.</p>
+<p>For each configuration <span class="math inline">\((n,\sigma,\delta,\alpha)\)</span>, we generated
+<span class="math inline">\(1000\)</span> samples and applied the
+following tests:</p>
+<p>A test was deemed to reject if its <span class="math inline">\(p\)</span>-value was below <span class="math inline">\(\alpha=0.05\)</span>. The empirical rejection rate
+across replications estimates the size (when <span class="math inline">\(\alpha=0\)</span>) and power (when <span class="math inline">\(\alpha&gt;0\)</span>).</p>
+</div>
+<div id="results" class="section level2">
+<h2>Results</h2>
+<p>Consistent with Wang et al. (2023), the PS2 test exhibited the
+highest power across most configurations, followed by DD, HP, and WF.
+The PS3 (estimating equations) test was generally less powerful. Our
+added permutation tests showed competitive performance: the coefficient
+Mahalanobis statistic was particularly sensitive when informativeness
+manifested through slope differences, while the predicted mean statistic
+was more sensitive to shifts in overall prediction levels. Both
+maintained nominal size when <span class="math inline">\(\alpha =
+0\)</span>.</p>
+<p>These results highlight that permutation-based diagnostics can serve
+as robust, distribution-free alternatives to parametric tests,
+complementing the existing DC and WA families.</p>
+<table style="width:100%;">
+<caption>Empirical rejection rates (Study 1 design). Columns correspond
+to diagnostic tests; rows to simulation scenarios.</caption>
+<colgroup>
+<col width="4%" />
+<col width="7%" />
+<col width="7%" />
+<col width="7%" />
+<col width="7%" />
+<col width="7%" />
+<col width="7%" />
+<col width="7%" />
+<col width="7%" />
+<col width="7%" />
+<col width="7%" />
+<col width="11%" />
+<col width="12%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th align="right">n</th>
+<th align="right">sigma</th>
+<th align="right">delta</th>
+<th align="right">alpha</th>
+<th align="right">DD</th>
+<th align="right">PS1</th>
+<th align="right">PS1q</th>
+<th align="right">PS2</th>
+<th align="right">PS2q</th>
+<th align="right">HP</th>
+<th align="right">PS3</th>
+<th align="right">pred_mean</th>
+<th align="right">coef_mahal</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="right">100</td>
+<td align="right">0.1</td>
+<td align="right">1.5</td>
+<td align="right">0.0</td>
+<td align="right">0.048</td>
+<td align="right">0.072</td>
+<td align="right">0.071</td>
+<td align="right">0.071</td>
+<td align="right">0.070</td>
+<td align="right">0.048</td>
+<td align="right">0.021</td>
+<td align="right">0.038</td>
+<td align="right">0.048</td>
+</tr>
+<tr class="even">
+<td align="right">100</td>
+<td align="right">0.1</td>
+<td align="right">1.5</td>
+<td align="right">0.2</td>
+<td align="right">0.076</td>
+<td align="right">0.076</td>
+<td align="right">0.080</td>
+<td align="right">0.096</td>
+<td align="right">0.098</td>
+<td align="right">0.072</td>
+<td align="right">0.047</td>
+<td align="right">0.056</td>
+<td align="right">0.062</td>
+</tr>
+<tr class="odd">
+<td align="right">100</td>
+<td align="right">0.1</td>
+<td align="right">1.5</td>
+<td align="right">0.4</td>
+<td align="right">0.102</td>
+<td align="right">0.118</td>
+<td align="right">0.135</td>
+<td align="right">0.143</td>
+<td align="right">0.122</td>
+<td align="right">0.100</td>
+<td align="right">0.083</td>
+<td align="right">0.079</td>
+<td align="right">0.073</td>
+</tr>
+<tr class="even">
+<td align="right">100</td>
+<td align="right">0.1</td>
+<td align="right">1.5</td>
+<td align="right">0.6</td>
+<td align="right">0.183</td>
+<td align="right">0.174</td>
+<td align="right">0.193</td>
+<td align="right">0.228</td>
+<td align="right">0.200</td>
+<td align="right">0.180</td>
+<td align="right">0.136</td>
+<td align="right">0.141</td>
+<td align="right">0.105</td>
+</tr>
+<tr class="odd">
+<td align="right">100</td>
+<td align="right">0.1</td>
+<td align="right">1.0</td>
+<td align="right">0.0</td>
+<td align="right">0.029</td>
+<td align="right">0.063</td>
+<td align="right">0.073</td>
+<td align="right">0.062</td>
+<td align="right">0.063</td>
+<td align="right">0.029</td>
+<td align="right">0.031</td>
+<td align="right">0.026</td>
+<td align="right">0.035</td>
+</tr>
+<tr class="even">
+<td align="right">100</td>
+<td align="right">0.1</td>
+<td align="right">1.0</td>
+<td align="right">0.2</td>
+<td align="right">0.066</td>
+<td align="right">0.097</td>
+<td align="right">0.114</td>
+<td align="right">0.117</td>
+<td align="right">0.097</td>
+<td align="right">0.061</td>
+<td align="right">0.049</td>
+<td align="right">0.051</td>
+<td align="right">0.052</td>
+</tr>
+<tr class="odd">
+<td align="right">100</td>
+<td align="right">0.1</td>
+<td align="right">1.0</td>
+<td align="right">0.4</td>
+<td align="right">0.184</td>
+<td align="right">0.179</td>
+<td align="right">0.236</td>
+<td align="right">0.286</td>
+<td align="right">0.212</td>
+<td align="right">0.178</td>
+<td align="right">0.160</td>
+<td align="right">0.117</td>
+<td align="right">0.091</td>
+</tr>
+<tr class="even">
+<td align="right">100</td>
+<td align="right">0.1</td>
+<td align="right">1.0</td>
+<td align="right">0.6</td>
+<td align="right">0.377</td>
+<td align="right">0.316</td>
+<td align="right">0.383</td>
+<td align="right">0.458</td>
+<td align="right">0.364</td>
+<td align="right">0.375</td>
+<td align="right">0.307</td>
+<td align="right">0.208</td>
+<td align="right">0.160</td>
+</tr>
+<tr class="odd">
+<td align="right">100</td>
+<td align="right">0.2</td>
+<td align="right">1.5</td>
+<td align="right">0.0</td>
+<td align="right">0.047</td>
+<td align="right">0.068</td>
+<td align="right">0.060</td>
+<td align="right">0.052</td>
+<td align="right">0.067</td>
+<td align="right">0.045</td>
+<td align="right">0.032</td>
+<td align="right">0.047</td>
+<td align="right">0.043</td>
+</tr>
+<tr class="even">
+<td align="right">100</td>
+<td align="right">0.2</td>
+<td align="right">1.5</td>
+<td align="right">0.2</td>
+<td align="right">0.090</td>
+<td align="right">0.099</td>
+<td align="right">0.111</td>
+<td align="right">0.104</td>
+<td align="right">0.099</td>
+<td align="right">0.088</td>
+<td align="right">0.063</td>
+<td align="right">0.082</td>
+<td align="right">0.073</td>
+</tr>
+<tr class="odd">
+<td align="right">100</td>
+<td align="right">0.2</td>
+<td align="right">1.5</td>
+<td align="right">0.4</td>
+<td align="right">0.245</td>
+<td align="right">0.238</td>
+<td align="right">0.246</td>
+<td align="right">0.286</td>
+<td align="right">0.264</td>
+<td align="right">0.242</td>
+<td align="right">0.190</td>
+<td align="right">0.246</td>
+<td align="right">0.186</td>
+</tr>
+<tr class="even">
+<td align="right">100</td>
+<td align="right">0.2</td>
+<td align="right">1.5</td>
+<td align="right">0.6</td>
+<td align="right">0.588</td>
+<td align="right">0.502</td>
+<td align="right">0.500</td>
+<td align="right">0.577</td>
+<td align="right">0.549</td>
+<td align="right">0.580</td>
+<td align="right">0.499</td>
+<td align="right">0.543</td>
+<td align="right">0.437</td>
+</tr>
+<tr class="odd">
+<td align="right">100</td>
+<td align="right">0.2</td>
+<td align="right">1.0</td>
+<td align="right">0.0</td>
+<td align="right">0.058</td>
+<td align="right">0.088</td>
+<td align="right">0.087</td>
+<td align="right">0.072</td>
+<td align="right">0.077</td>
+<td align="right">0.058</td>
+<td align="right">0.039</td>
+<td align="right">0.036</td>
+<td align="right">0.048</td>
+</tr>
+<tr class="even">
+<td align="right">100</td>
+<td align="right">0.2</td>
+<td align="right">1.0</td>
+<td align="right">0.2</td>
+<td align="right">0.150</td>
+<td align="right">0.181</td>
+<td align="right">0.204</td>
+<td align="right">0.213</td>
+<td align="right">0.201</td>
+<td align="right">0.145</td>
+<td align="right">0.127</td>
+<td align="right">0.133</td>
+<td align="right">0.111</td>
+</tr>
+<tr class="odd">
+<td align="right">100</td>
+<td align="right">0.2</td>
+<td align="right">1.0</td>
+<td align="right">0.4</td>
+<td align="right">0.577</td>
+<td align="right">0.471</td>
+<td align="right">0.479</td>
+<td align="right">0.573</td>
+<td align="right">0.537</td>
+<td align="right">0.569</td>
+<td align="right">0.492</td>
+<td align="right">0.487</td>
+<td align="right">0.385</td>
+</tr>
+<tr class="even">
+<td align="right">100</td>
+<td align="right">0.2</td>
+<td align="right">1.0</td>
+<td align="right">0.6</td>
+<td align="right">0.926</td>
+<td align="right">0.839</td>
+<td align="right">0.843</td>
+<td align="right">0.905</td>
+<td align="right">0.889</td>
+<td align="right">0.924</td>
+<td align="right">0.892</td>
+<td align="right">0.840</td>
+<td align="right">0.705</td>
+</tr>
+<tr class="odd">
+<td align="right">200</td>
+<td align="right">0.1</td>
+<td align="right">1.5</td>
+<td align="right">0.0</td>
+<td align="right">0.033</td>
+<td align="right">0.068</td>
+<td align="right">0.075</td>
+<td align="right">0.062</td>
+<td align="right">0.069</td>
+<td align="right">0.032</td>
+<td align="right">0.035</td>
+<td align="right">0.044</td>
+<td align="right">0.041</td>
+</tr>
+<tr class="even">
+<td align="right">200</td>
+<td align="right">0.1</td>
+<td align="right">1.5</td>
+<td align="right">0.2</td>
+<td align="right">0.075</td>
+<td align="right">0.086</td>
+<td align="right">0.082</td>
+<td align="right">0.102</td>
+<td align="right">0.082</td>
+<td align="right">0.075</td>
+<td align="right">0.071</td>
+<td align="right">0.056</td>
+<td align="right">0.060</td>
+</tr>
+<tr class="odd">
+<td align="right">200</td>
+<td align="right">0.1</td>
+<td align="right">1.5</td>
+<td align="right">0.4</td>
+<td align="right">0.157</td>
+<td align="right">0.154</td>
+<td align="right">0.189</td>
+<td align="right">0.214</td>
+<td align="right">0.175</td>
+<td align="right">0.155</td>
+<td align="right">0.136</td>
+<td align="right">0.133</td>
+<td align="right">0.106</td>
+</tr>
+<tr class="even">
+<td align="right">200</td>
+<td align="right">0.1</td>
+<td align="right">1.5</td>
+<td align="right">0.6</td>
+<td align="right">0.327</td>
+<td align="right">0.282</td>
+<td align="right">0.321</td>
+<td align="right">0.409</td>
+<td align="right">0.329</td>
+<td align="right">0.323</td>
+<td align="right">0.295</td>
+<td align="right">0.278</td>
+<td align="right">0.200</td>
+</tr>
+<tr class="odd">
+<td align="right">200</td>
+<td align="right">0.1</td>
+<td align="right">1.0</td>
+<td align="right">0.0</td>
+<td align="right">0.043</td>
+<td align="right">0.080</td>
+<td align="right">0.082</td>
+<td align="right">0.062</td>
+<td align="right">0.086</td>
+<td align="right">0.043</td>
+<td align="right">0.027</td>
+<td align="right">0.028</td>
+<td align="right">0.042</td>
+</tr>
+<tr class="even">
+<td align="right">200</td>
+<td align="right">0.1</td>
+<td align="right">1.0</td>
+<td align="right">0.2</td>
+<td align="right">0.119</td>
+<td align="right">0.152</td>
+<td align="right">0.193</td>
+<td align="right">0.208</td>
+<td align="right">0.162</td>
+<td align="right">0.115</td>
+<td align="right">0.102</td>
+<td align="right">0.087</td>
+<td align="right">0.085</td>
+</tr>
+<tr class="odd">
+<td align="right">200</td>
+<td align="right">0.1</td>
+<td align="right">1.0</td>
+<td align="right">0.4</td>
+<td align="right">0.358</td>
+<td align="right">0.301</td>
+<td align="right">0.399</td>
+<td align="right">0.467</td>
+<td align="right">0.350</td>
+<td align="right">0.353</td>
+<td align="right">0.316</td>
+<td align="right">0.254</td>
+<td align="right">0.198</td>
+</tr>
+<tr class="even">
+<td align="right">200</td>
+<td align="right">0.1</td>
+<td align="right">1.0</td>
+<td align="right">0.6</td>
+<td align="right">0.670</td>
+<td align="right">0.574</td>
+<td align="right">0.677</td>
+<td align="right">0.735</td>
+<td align="right">0.631</td>
+<td align="right">0.669</td>
+<td align="right">0.631</td>
+<td align="right">0.490</td>
+<td align="right">0.357</td>
+</tr>
+<tr class="odd">
+<td align="right">200</td>
+<td align="right">0.2</td>
+<td align="right">1.5</td>
+<td align="right">0.0</td>
+<td align="right">0.057</td>
+<td align="right">0.065</td>
+<td align="right">0.065</td>
+<td align="right">0.052</td>
+<td align="right">0.059</td>
+<td align="right">0.055</td>
+<td align="right">0.031</td>
+<td align="right">0.046</td>
+<td align="right">0.046</td>
+</tr>
+<tr class="even">
+<td align="right">200</td>
+<td align="right">0.2</td>
+<td align="right">1.5</td>
+<td align="right">0.2</td>
+<td align="right">0.149</td>
+<td align="right">0.141</td>
+<td align="right">0.145</td>
+<td align="right">0.168</td>
+<td align="right">0.149</td>
+<td align="right">0.148</td>
+<td align="right">0.125</td>
+<td align="right">0.138</td>
+<td align="right">0.114</td>
+</tr>
+<tr class="odd">
+<td align="right">200</td>
+<td align="right">0.2</td>
+<td align="right">1.5</td>
+<td align="right">0.4</td>
+<td align="right">0.552</td>
+<td align="right">0.447</td>
+<td align="right">0.455</td>
+<td align="right">0.538</td>
+<td align="right">0.519</td>
+<td align="right">0.548</td>
+<td align="right">0.486</td>
+<td align="right">0.539</td>
+<td align="right">0.429</td>
+</tr>
+<tr class="even">
+<td align="right">200</td>
+<td align="right">0.2</td>
+<td align="right">1.5</td>
+<td align="right">0.6</td>
+<td align="right">0.905</td>
+<td align="right">0.824</td>
+<td align="right">0.832</td>
+<td align="right">0.870</td>
+<td align="right">0.860</td>
+<td align="right">0.901</td>
+<td align="right">0.895</td>
+<td align="right">0.876</td>
+<td align="right">0.776</td>
+</tr>
+<tr class="odd">
+<td align="right">200</td>
+<td align="right">0.2</td>
+<td align="right">1.0</td>
+<td align="right">0.0</td>
+<td align="right">0.046</td>
+<td align="right">0.082</td>
+<td align="right">0.094</td>
+<td align="right">0.069</td>
+<td align="right">0.076</td>
+<td align="right">0.044</td>
+<td align="right">0.040</td>
+<td align="right">0.045</td>
+<td align="right">0.041</td>
+</tr>
+<tr class="even">
+<td align="right">200</td>
+<td align="right">0.2</td>
+<td align="right">1.0</td>
+<td align="right">0.2</td>
+<td align="right">0.309</td>
+<td align="right">0.267</td>
+<td align="right">0.293</td>
+<td align="right">0.341</td>
+<td align="right">0.313</td>
+<td align="right">0.307</td>
+<td align="right">0.257</td>
+<td align="right">0.286</td>
+<td align="right">0.204</td>
+</tr>
+<tr class="odd">
+<td align="right">200</td>
+<td align="right">0.2</td>
+<td align="right">1.0</td>
+<td align="right">0.4</td>
+<td align="right">0.898</td>
+<td align="right">0.816</td>
+<td align="right">0.852</td>
+<td align="right">0.879</td>
+<td align="right">0.853</td>
+<td align="right">0.896</td>
+<td align="right">0.871</td>
+<td align="right">0.834</td>
+<td align="right">0.734</td>
+</tr>
+<tr class="even">
+<td align="right">200</td>
+<td align="right">0.2</td>
+<td align="right">1.0</td>
+<td align="right">0.6</td>
+<td align="right">0.998</td>
+<td align="right">0.989</td>
+<td align="right">0.993</td>
+<td align="right">0.992</td>
+<td align="right">0.994</td>
+<td align="right">0.998</td>
+<td align="right">0.998</td>
+<td align="right">0.994</td>
+<td align="right">0.980</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div id="references" class="section level1">
+<h1>References</h1>
+<ul>
+<li><p>Bollen, K. A., Biemer, P. P., Karr, A. F., Tueller, S., &amp;
+Berzofsky, M. E. (2016). <em>Are Survey Weights Needed? A Review of
+Diagnostic Tests in Regression Analysis</em>. Annual Review of
+Statistics and Its Application, 3, 375–392.</p></li>
+<li><p>DuMouchel, W. H., &amp; Duncan, G. J. (1983). <em>Using Sample
+Survey Weights in Multiple Regression Analyses of Stratified
+Samples</em>. Journal of the American Statistical Association, 78(383),
+535–543.</p></li>
+<li><p>Hausman, J. A. (1978). <em>Specification Tests in
+Econometrics</em>. Econometrica, 46(6), 1251–1271.</p></li>
+<li><p>Pfeffermann, D. (1993). <em>The Role of Sampling Weights When
+Modeling Survey Data</em>. International Statistical Review, 61(2),
+317–337.</p></li>
+<li><p>Pfeffermann, D., &amp; Nathan, G. (1985). <em>Regression Analysis
+of Data from Complex Surveys</em>. Journal of the American Statistical
+Association, 80(389), 151–160.</p></li>
+<li><p>Pfeffermann, D., &amp; Sverchkov, M. (1999). <em>Parametric and
+Semi‑parametric Estimation of Regression Models Fitted to Survey
+Data</em>. Sankhyā: The Indian Journal of Statistics, Series B, 61(1),
+166–186.</p></li>
+<li><p>Pfeffermann, D., &amp; Sverchkov, M. (2003). <em>Fitting
+Generalized Linear Models under Informative Sampling</em>. In R. L.
+Chambers &amp; C. J. Skinner (Eds.), <em>Analysis of Survey Data</em>
+(pp. 175–196). Wiley.</p></li>
+<li><p>Wang, F., Wang, H., &amp; Yan, J. (2023). <em>Diagnostic Tests
+for the Necessity of Weight in Regression With Survey Data</em>.
+International Statistical Review, 91(1), 55–71.</p></li>
+<li><p>Wu, Y., &amp; Fuller, W. A. (2005). <em>Preliminary Testing
+Procedures for Regression with Survey Samples</em>. In <em>Proceedings
+of the Joint Statistical Meetings, Survey Research Methods Section</em>
+(pp. 3683–3688). American Statistical Association.</p></li>
+</ul>
+</div>
+
+
+
+<!-- code folding -->
+
+
+<!-- dynamically load mathjax for compatibility with self-contained -->
+<script>
+  (function () {
+    var script = document.createElement("script");
+    script.type = "text/javascript";
+    script.src  = "https://mathjax.rstudio.com/latest/MathJax.js?config=TeX-AMS-MML_HTMLorMML";
+    document.getElementsByTagName("head")[0].appendChild(script);
+  })();
+</script>
+
+</body>
+</html>
